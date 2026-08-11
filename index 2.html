@@ -1,0 +1,1286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Kade POS — Any Shop, One Register</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+Sinhala:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/quagga/0.12.1/quagga.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<style id="printPageStyle"></style>
+<style>
+:root{
+  --forest:#163C2C; --forest-light:#1F5940; --forest-lighter:#2F6F5E;
+  --stamp:#E2A33B; --stamp-dark:#C6841C;
+  --paper:#FBF8F1; --paper-dim:#F3EEE0;
+  --ink:#201D16; --ink-soft:#6B6455; --line:#E4DDC9;
+  --danger:#B3452F; --danger-bg:#F7E7E1; --ok:#2F6F5E;
+  --radius:10px; --shadow:0 4px 18px rgba(22,60,44,0.10);
+}
+html[data-theme="dark"]{
+  --paper:#1E2420; --paper-dim:#14181A; --ink:#EDE8DA; --ink-soft:#9C9686; --line:#333B34;
+  --danger-bg:#3A2420; --shadow:0 4px 18px rgba(0,0,0,.45);
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{font-family:'Inter','Noto Sans Sinhala',sans-serif;background:var(--paper-dim);color:var(--ink);-webkit-font-smoothing:antialiased;transition:background .2s,color .2s;}
+h1,h2,h3,.display{font-family:'Fraunces','Noto Sans Sinhala',serif;}
+.mono{font-family:'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums;}
+a{color:inherit;}
+button{font-family:inherit;cursor:pointer;}
+input,select,textarea{font-family:inherit;}
+::selection{background:var(--stamp);color:var(--forest);}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 18px;border-radius:8px;border:1px solid transparent;font-weight:600;font-size:14.5px;transition:transform .12s ease,box-shadow .12s ease,background .15s;white-space:nowrap;}
+.btn:active{transform:translateY(1px);}
+.btn-primary{background:var(--stamp);color:var(--forest);}
+.btn-primary:hover{background:var(--stamp-dark);color:#fff;}
+.btn-dark{background:var(--forest);color:var(--paper);}
+.btn-dark:hover{background:var(--forest-light);}
+.btn-outline{background:transparent;border-color:var(--line);color:var(--ink);}
+.btn-outline:hover{border-color:var(--forest);}
+.btn-ghost{background:transparent;color:var(--forest-lighter);padding:8px 10px;}
+.btn-ghost:hover{background:var(--paper-dim);}
+.btn-danger{background:var(--danger-bg);color:var(--danger);}
+.btn-danger:hover{background:var(--danger);color:#fff;}
+.btn-sm{padding:7px 12px;font-size:13px;border-radius:7px;}
+.btn-block{width:100%;}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none;}
+
+.field{margin-bottom:16px;}
+.field label{display:block;font-size:12.5px;font-weight:600;color:var(--ink-soft);margin-bottom:6px;letter-spacing:.02em;text-transform:uppercase;}
+.field input,.field select{width:100%;padding:11px 13px;border:1.5px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font-size:15px;outline:none;transition:border-color .15s;}
+html[data-theme="dark"] .field input,html[data-theme="dark"] .field select{background:#252B26;}
+.field input:focus,.field select:focus{border-color:var(--forest-lighter);}
+.field-hint{font-size:12px;color:var(--ink-soft);margin-top:5px;}
+.field-row{display:flex;gap:12px;}
+.field-row .field{flex:1;}
+
+.nav{display:flex;align-items:center;justify-content:space-between;padding:20px 6vw;background:var(--forest);color:var(--paper);}
+.brand{display:flex;align-items:center;gap:10px;font-family:'Fraunces';font-weight:600;font-size:20px;}
+.brand-mark{width:30px;height:30px;border-radius:7px;background:var(--stamp);display:flex;align-items:center;justify-content:center;color:var(--forest);font-weight:700;font-family:'IBM Plex Mono';font-size:14px;transform:rotate(-3deg);}
+.nav-links{display:flex;gap:10px;align-items:center;}
+.hero{background:var(--forest);color:var(--paper);padding:70px 6vw 90px;display:grid;grid-template-columns:1.1fr .9fr;gap:56px;align-items:center;}
+.hero-eyebrow{display:inline-block;font-family:'IBM Plex Mono';font-size:12.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--stamp);border:1px solid rgba(226,163,59,.4);padding:5px 11px;border-radius:99px;margin-bottom:22px;}
+.hero h1{font-size:44px;line-height:1.14;margin:0 0 18px;font-weight:600;}
+.hero h1 .sin{font-size:.62em;display:block;color:#D8CFB8;font-weight:500;font-family:'Noto Sans Sinhala';margin-top:8px;}
+.hero p{font-size:17px;line-height:1.6;color:#CFC7AE;max-width:52ch;margin:0 0 30px;}
+.hero-ctas{display:flex;gap:12px;flex-wrap:wrap;}
+.receipt-mock{background:var(--paper);color:var(--ink);border-radius:4px;padding:26px 22px 34px;box-shadow:var(--shadow);position:relative;transform:rotate(1.5deg);max-width:300px;margin:0 auto;}
+.receipt-mock::after{content:'';position:absolute;left:0;right:0;bottom:-9px;height:14px;background:linear-gradient(-45deg,transparent 50%,var(--paper) 50%),linear-gradient(45deg,transparent 50%,var(--paper) 50%);background-size:14px 14px;background-position:top;}
+.receipt-mock h4{font-family:'IBM Plex Mono';font-size:14px;letter-spacing:.05em;text-align:center;margin:0 0 3px;}
+.receipt-mock .sub{text-align:center;font-size:11px;color:var(--ink-soft);margin-bottom:14px;}
+.receipt-mock .rline{display:flex;justify-content:space-between;font-family:'IBM Plex Mono';font-size:12.5px;padding:5px 0;border-bottom:1px dashed var(--line);}
+.receipt-mock .rtotal{display:flex;justify-content:space-between;font-family:'IBM Plex Mono';font-weight:700;font-size:14px;padding-top:10px;}
+.section{padding:64px 6vw;max-width:1180px;margin:0 auto;}
+.section-title{font-size:26px;margin:0 0 8px;}
+.section-sub{color:var(--ink-soft);margin:0 0 36px;font-size:15px;}
+.feature-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;}
+.feature-card{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:24px;}
+.feature-card .num{font-family:'IBM Plex Mono';color:var(--stamp-dark);font-weight:600;font-size:13px;margin-bottom:10px;}
+.feature-card h3{font-size:17px;margin:0 0 8px;}
+.feature-card p{font-size:14px;color:var(--ink-soft);line-height:1.55;margin:0;}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:0;}
+.step{position:relative;padding:0 20px 0 0;}
+.step:not(:last-child)::after{content:'';position:absolute;top:19px;right:-2px;width:calc(100% - 44px);height:1px;background:var(--line);left:44px;}
+.step-num{width:38px;height:38px;border-radius:50%;background:var(--forest);color:var(--stamp);display:flex;align-items:center;justify-content:center;font-family:'IBM Plex Mono';font-weight:600;margin-bottom:14px;position:relative;z-index:1;}
+.step h4{margin:0 0 6px;font-size:15.5px;}
+.step p{margin:0;font-size:13.5px;color:var(--ink-soft);line-height:1.5;}
+.footer-note{padding:22px 6vw 40px;font-size:12.5px;color:var(--ink-soft);max-width:1180px;margin:0 auto;border-top:1px solid var(--line);padding-top:22px;}
+
+.auth-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--forest);padding:30px;}
+.auth-card{background:var(--paper);width:100%;max-width:420px;border-radius:14px;padding:38px 34px;box-shadow:0 20px 60px rgba(0,0,0,.35);}
+.auth-card h2{margin:0 0 6px;font-size:24px;}
+.auth-card .sub{color:var(--ink-soft);font-size:14px;margin:0 0 26px;}
+.auth-switch{text-align:center;margin-top:18px;font-size:13.5px;color:var(--ink-soft);}
+.auth-switch a{color:var(--forest-lighter);font-weight:600;text-decoration:none;}
+.demo-banner{background:#FCEFD4;border:1px solid var(--stamp);border-radius:8px;padding:12px 14px;font-size:13px;margin-bottom:20px;line-height:1.5;color:#201D16;}
+.demo-banner .code{font-family:'IBM Plex Mono';font-weight:700;font-size:22px;letter-spacing:.14em;color:var(--forest);display:block;margin-top:6px;}
+.err-msg{background:var(--danger-bg);color:var(--danger);padding:10px 13px;border-radius:8px;font-size:13.5px;margin-bottom:16px;display:none;}
+.err-msg.show{display:block;}
+
+.app-shell{display:flex;min-height:100vh;}
+.sidebar{width:220px;background:var(--forest);color:var(--paper);display:flex;flex-direction:column;padding:22px 14px;flex-shrink:0;}
+.sidebar .brand{padding:0 8px 22px;border-bottom:1px solid rgba(255,255,255,.1);margin-bottom:16px;}
+.side-link{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:8px;color:#D8CFB8;text-decoration:none;font-size:14.5px;font-weight:500;margin-bottom:3px;}
+.side-link:hover{background:rgba(255,255,255,.06);color:#fff;}
+.side-link.active{background:var(--stamp);color:var(--forest);font-weight:700;}
+.side-foot{margin-top:auto;padding:12px 8px 0;border-top:1px solid rgba(255,255,255,.1);}
+.shop-pill{font-size:12px;color:#B8AF95;padding:6px 8px 12px;line-height:1.5;}
+.main{flex:1;min-width:0;background:var(--paper-dim);}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:20px 30px;background:var(--paper);border-bottom:1px solid var(--line);}
+.topbar h2{margin:0;font-size:20px;}
+.content{padding:26px 30px 60px;}
+
+.icon-toggle{display:flex;align-items:center;gap:8px;}
+.toggle-btn{background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:99px;padding:6px 13px;font-size:12.5px;font-weight:700;}
+.toggle-btn:hover{border-color:var(--forest-lighter);}
+.nav .toggle-btn{border-color:rgba(255,255,255,.3);color:#fff;}
+
+.alert-banner{background:#FCEFD4;border:1px solid var(--stamp);border-radius:8px;padding:12px 16px;font-size:13.5px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;color:#201D16;}
+.alert-banner a{font-weight:700;color:var(--forest);text-decoration:underline;}
+
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:30px;}
+.stat-card{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:18px 18px 22px;position:relative;overflow:hidden;}
+.stat-card::before{content:'';position:absolute;left:0;right:0;bottom:0;height:9px;background:linear-gradient(-45deg,transparent 50%,var(--paper-dim) 50%),linear-gradient(45deg,transparent 50%,var(--paper-dim) 50%);background-size:12px 12px;background-position:bottom;}
+.stat-card .label{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);font-weight:600;margin-bottom:8px;}
+.stat-card .value{font-family:'IBM Plex Mono';font-size:26px;font-weight:600;color:var(--forest);}
+html[data-theme="dark"] .stat-card .value{color:var(--stamp);}
+.stat-card.warn .value{color:var(--danger);}
+
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:22px;margin-bottom:22px;}
+.panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;gap:12px;flex-wrap:wrap;}
+.panel-head h3{margin:0;font-size:16.5px;}
+
+table{width:100%;border-collapse:collapse;font-size:14px;}
+th{text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-soft);padding:9px 10px;border-bottom:1.5px solid var(--line);}
+td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:middle;}
+tr.low-stock td:first-child{box-shadow:inset 3px 0 0 var(--danger);}
+.badge{display:inline-block;padding:3px 9px;border-radius:99px;font-size:11px;font-weight:700;font-family:'IBM Plex Mono';}
+.badge-low{background:var(--danger-bg);color:var(--danger);}
+.row-actions{display:flex;gap:6px;}
+.empty-state{text-align:center;padding:50px 20px;color:var(--ink-soft);}
+.empty-state h4{color:var(--ink);margin-bottom:6px;font-size:16px;}
+
+.thumb{width:36px;height:36px;border-radius:6px;object-fit:cover;background:var(--paper-dim);border:1px solid var(--line);}
+.thumb-placeholder{width:36px;height:36px;border-radius:6px;background:var(--paper-dim);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--ink-soft);}
+.img-upload-row{display:flex;align-items:center;gap:14px;margin-bottom:16px;}
+.img-preview{width:64px;height:64px;border-radius:8px;object-fit:cover;border:1.5px solid var(--line);background:var(--paper-dim);}
+
+.filter-pills{display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap;}
+.pill{padding:8px 15px;border-radius:99px;border:1.5px solid var(--line);background:var(--paper);font-size:13px;font-weight:600;color:var(--ink-soft);}
+.pill.active{background:var(--forest);color:var(--paper);border-color:var(--forest);}
+.chart-wrap{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:22px;height:280px;}
+.report-actions{display:flex;gap:10px;flex-wrap:wrap;}
+.import-drop{border:2px dashed var(--line);border-radius:10px;padding:26px;text-align:center;margin-bottom:14px;}
+.import-drop input{margin-top:10px;}
+
+.pos-grid{display:grid;grid-template-columns:1fr 360px;gap:20px;align-items:start;}
+.product-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;}
+.pick-card{background:var(--paper);border:1.5px solid var(--line);border-radius:9px;padding:0;text-align:left;transition:border-color .12s;overflow:hidden;color:var(--ink);}
+.pick-card:hover{border-color:var(--forest-lighter);}
+.pick-thumb{width:100%;height:70px;object-fit:cover;background:var(--paper-dim);display:block;}
+.pick-body{padding:11px;}
+.pick-card .pname{font-weight:600;font-size:13.5px;margin-bottom:4px;line-height:1.3;}
+.pick-card .pmeta{font-family:'IBM Plex Mono';font-size:12px;color:var(--ink-soft);display:flex;justify-content:space-between;}
+.pick-card .pstock{font-size:11px;color:var(--ink-soft);margin-top:5px;}
+.cart-panel{background:var(--forest);color:var(--paper);border-radius:10px;padding:18px;position:sticky;top:20px;}
+.cart-panel h3{margin:0 0 14px;font-size:16px;}
+.cart-item{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.12);}
+.cart-item .ci-name{flex:1;font-size:13.5px;line-height:1.3;}
+.cart-item .ci-name small{display:block;color:#B8AF95;font-family:'IBM Plex Mono';font-size:11px;margin-top:2px;}
+.qty-ctrl{display:flex;align-items:center;gap:6px;}
+.qty-ctrl button{width:24px;height:24px;border-radius:5px;border:1px solid rgba(255,255,255,.25);background:transparent;color:var(--paper);font-weight:700;}
+.qty-ctrl span{min-width:18px;text-align:center;font-family:'IBM Plex Mono';}
+.cart-empty{color:#B8AF95;font-size:13.5px;text-align:center;padding:30px 0;}
+.cart-total{display:flex;justify-content:space-between;align-items:center;padding-top:14px;margin-top:6px;font-family:'IBM Plex Mono';font-size:19px;font-weight:700;}
+.cart-panel .field label{color:#D8CFB8;}
+.cart-panel .field input{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.2);color:#fff;}
+.search-bar{display:flex;gap:10px;margin-bottom:16px;}
+.search-bar input{flex:1;padding:11px 13px;border:1.5px solid var(--line);border-radius:8px;font-size:14.5px;background:#fff;color:var(--ink);}
+html[data-theme="dark"] .search-bar input{background:#252B26;}
+
+.modal-overlay{position:fixed;inset:0;background:rgba(22,60,44,.55);display:flex;align-items:center;justify-content:center;z-index:100;padding:20px;}
+.modal-box{background:var(--paper);border-radius:12px;padding:28px;max-width:460px;width:100%;max-height:88vh;overflow-y:auto;box-shadow:0 24px 60px rgba(0,0,0,.4);}
+.modal-box.wide{max-width:600px;}
+.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;}
+.modal-head h3{margin:0;font-size:18px;}
+.modal-close{background:none;border:none;font-size:20px;color:var(--ink-soft);padding:4px 8px;}
+.scanner-view{background:#000;border-radius:8px;overflow:hidden;position:relative;height:240px;margin-bottom:14px;}
+.scanner-view video,.scanner-view canvas{width:100%!important;height:100%!important;object-fit:cover;}
+.scanner-status{font-size:12.5px;color:var(--ink-soft);text-align:center;margin-bottom:14px;}
+.divider-or{display:flex;align-items:center;gap:10px;margin:16px 0;color:var(--ink-soft);font-size:12px;text-transform:uppercase;letter-spacing:.06em;}
+.divider-or::before,.divider-or::after{content:'';flex:1;height:1px;background:var(--line);}
+
+#toastHost{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:300;display:flex;flex-direction:column;gap:8px;align-items:center;}
+.toast{background:var(--forest);color:var(--paper);padding:12px 20px;border-radius:99px;font-size:13.5px;font-weight:500;box-shadow:0 8px 24px rgba(0,0,0,.3);opacity:0;transform:translateY(10px);animation:toastIn .25s ease forwards;}
+.toast-err{background:var(--danger);}
+.toast.out{animation:toastOut .3s ease forwards;}
+@keyframes toastIn{to{opacity:1;transform:translateY(0);}}
+@keyframes toastOut{to{opacity:0;transform:translateY(10px);}}
+
+#receipt{display:none;}
+.receipt-preview{font-family:'IBM Plex Mono';font-size:12.5px;background:#fff;color:#111;padding:16px;border:1px dashed var(--line);border-radius:6px;}
+.receipt-preview .rp-head{text-align:center;margin-bottom:10px;}
+.receipt-preview .rp-head b{font-size:14px;}
+.receipt-preview .rp-line{display:flex;justify-content:space-between;padding:3px 0;}
+.receipt-preview hr{border:none;border-top:1px dashed #999;margin:8px 0;}
+
+@media(max-width:880px){
+  .app-shell{flex-direction:column;}
+  .sidebar{width:100%;flex-direction:row;overflow-x:auto;padding:12px;}
+  .sidebar .brand{display:none;}
+  .side-foot{display:none;}
+  .pos-grid{grid-template-columns:1fr;}
+  .cart-panel{position:static;}
+  .hero{grid-template-columns:1fr;padding-bottom:50px;}
+  .feature-grid,.steps,.stat-grid{grid-template-columns:1fr 1fr;}
+  .field-row{flex-direction:column;gap:0;}
+}
+@media print{
+  body *{visibility:hidden;}
+  #receipt,#receipt *{visibility:visible;}
+  #receipt{display:block!important;position:absolute;top:0;left:0;width:100%;}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toastHost"></div>
+<div id="receipt"></div>
+
+<script>
+/* ============================= STORAGE HELPERS ============================= */
+async function getJSON(key, shared, fallback){
+  try{ const r = await window.storage.get(key, shared); return r ? JSON.parse(r.value) : fallback; }
+  catch(e){ return fallback; }
+}
+async function setJSON(key, value, shared){
+  try{ return await window.storage.set(key, JSON.stringify(value), shared); }
+  catch(e){ console.error('storage set failed', e); return null; }
+}
+async function delKey(key, shared){ try{ return await window.storage.delete(key, shared); }catch(e){ return null; } }
+async function hashPass(pw){
+  const enc = new TextEncoder().encode('kadepos::'+pw);
+  const buf = await crypto.subtle.digest('SHA-256', enc);
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+function uid(p){ return p+'_'+Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
+function genCode(){ return String(Math.floor(100000+Math.random()*900000)); }
+function money(n){ const c=(state.settings&&state.settings.currency)||'Rs.'; return c+' '+Number(n||0).toFixed(2); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+/* ============================= I18N ============================= */
+const I18N = {
+  en:{
+    nav_overview:'Overview', nav_pos:'POS / Billing', nav_products:'Products', nav_suppliers:'Suppliers',
+    nav_sales:'Sales History', nav_reports:'Reports', nav_settings:'Settings', nav_logout:'Log out',
+    title_overview:'Overview', title_pos:'POS / Billing', title_products:'Products', title_suppliers:'Suppliers',
+    title_sales:'Sales History', title_reports:'Reports', title_settings:'Settings',
+    btn_save:'Save', btn_cancel:'Cancel', btn_add:'Add product', btn_edit:'Edit', btn_delete:'Delete',
+    btn_login:'Log in', search_ph:'Search…',
+    landing_cta_start:'Create your shop account', landing_cta_login:'I already have an account',
+    complete_sale:'Complete sale & print'
+  },
+  si:{
+    nav_overview:'දළ විශ්ලේෂණය', nav_pos:'බිල්පත් (POS)', nav_products:'භාණ්ඩ', nav_suppliers:'සැපයුම්කරුවන්',
+    nav_sales:'විකුණුම් ඉතිහාසය', nav_reports:'වාර්තා', nav_settings:'සැකසුම්', nav_logout:'ඉවත් වන්න',
+    title_overview:'දළ විශ්ලේෂණය', title_pos:'බිල්පත් (POS)', title_products:'භාණ්ඩ', title_suppliers:'සැපයුම්කරුවන්',
+    title_sales:'විකුණුම් ඉතිහාසය', title_reports:'වාර්තා', title_settings:'සැකසුම්',
+    btn_save:'සුරකින්න', btn_cancel:'අවලංගු', btn_add:'භාණ්ඩයක් එකතු කරන්න', btn_edit:'සංස්කරණය', btn_delete:'මකන්න',
+    btn_login:'ඇතුල් වන්න', search_ph:'සොයන්න…',
+    landing_cta_start:'ඔබේ කඩයේ ගිණුම හදන්න', landing_cta_login:'මට දැනටමත් ගිණුමක් තියෙනවා',
+    complete_sale:'බිල සම්පූර්ණ කර print කරන්න'
+  }
+};
+function t(key){ return (I18N[state.lang]&&I18N[state.lang][key]) || I18N.en[key] || key; }
+
+/* ============================= STATE ============================= */
+const state = {
+  session:null, shop:null, products:[], sales:[], settings:null, suppliers:[],
+  cart:[], modal:null, productDraft:null, supplierDraft:null, pendingShopId:null, pendingEmail:null,
+  authError:'', verifyMessage:'', lang:'en', theme:'light', reportRange:'month', customerPhone:''
+};
+
+async function loadShopData(){
+  const sid = state.session.shopId;
+  state.products = await getJSON('products:'+sid, true, []);
+  state.sales = await getJSON('sales:'+sid, true, []);
+  state.settings = await getJSON('settings:'+sid, true, {printStyle:'thermal80', currency:'Rs.'});
+  state.suppliers = await getJSON('suppliers:'+sid, true, []);
+}
+
+/* ============================= ROUTER / RENDER ============================= */
+function go(hash){ location.hash = hash; }
+
+function render(){
+  const app = document.getElementById('app');
+  const hash = location.hash || '#/';
+  let html;
+  if(!state.session){
+    if(hash==='#/register') html = renderRegister();
+    else if(hash==='#/verify') html = renderVerify();
+    else if(hash==='#/login') html = renderLogin();
+    else html = renderLanding();
+  } else {
+    if(hash.startsWith('#/pos')) html = shell(renderPOS(),'pos','title_pos');
+    else if(hash.startsWith('#/products')) html = shell(renderProducts(),'products','title_products');
+    else if(hash.startsWith('#/suppliers')) html = shell(renderSuppliers(),'suppliers','title_suppliers');
+    else if(hash.startsWith('#/sales')) html = shell(renderSalesHistory(),'sales','title_sales');
+    else if(hash.startsWith('#/reports')) html = shell(renderReports(),'reports','title_reports');
+    else if(hash.startsWith('#/settings')) html = shell(renderSettings(),'settings','title_settings');
+    else html = shell(renderOverview(),'overview','title_overview');
+  }
+  app.innerHTML = html + (state.modal ? renderModalOverlay() : '');
+  afterRender(hash);
+}
+
+function shell(content, active, titleKey){
+  const s = state.shop || {};
+  const nav = [
+    ['overview','#/dashboard','nav_overview'],
+    ['pos','#/pos','nav_pos'],
+    ['products','#/products','nav_products'],
+    ['suppliers','#/suppliers','nav_suppliers'],
+    ['sales','#/sales','nav_sales'],
+    ['reports','#/reports','nav_reports'],
+    ['settings','#/settings','nav_settings'],
+  ];
+  return `
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark">K</span> Kade POS</div>
+      ${nav.map(n=>`<a class="side-link ${active===n[0]?'active':''}" href="${n[1]}">${t(n[2])}</a>`).join('')}
+      <a class="side-link" href="#" data-action="logout">${t('nav_logout')}</a>
+      <div class="side-foot"><div class="shop-pill"><b style="color:#fff;">${esc(s.shopName||'')}</b><br>${esc(s.ownerName||'')}</div></div>
+    </aside>
+    <div class="main">
+      <header class="topbar">
+        <h2>${t(titleKey)}</h2>
+        <div class="icon-toggle">
+          <button class="toggle-btn" data-action="toggleLang">${state.lang==='en'?'සිං':'EN'}</button>
+          <button class="toggle-btn" data-action="toggleTheme">${state.theme==='dark'?'☀ Light':'🌙 Dark'}</button>
+        </div>
+      </header>
+      <div class="content">${content}</div>
+    </div>
+  </div>`;
+}
+
+/* ============================= LANDING ============================= */
+function renderLanding(){
+  return `
+  <nav class="nav">
+    <div class="brand"><span class="brand-mark">K</span> Kade POS</div>
+    <div class="nav-links">
+      <button class="toggle-btn" data-action="toggleLang">${state.lang==='en'?'සිං':'EN'}</button>
+      <a class="btn btn-ghost" style="color:#D8CFB8;" href="#/login">${t('btn_login')}</a>
+      <a class="btn btn-primary" href="#/register">${t('landing_cta_start')}</a>
+    </div>
+  </nav>
+  <section class="hero">
+    <div>
+      <span class="hero-eyebrow">Point of Sale · Any shop</span>
+      <h1>එකම register එකෙන්, ඕනම කඩයක් manage කරගන්න.
+        <span class="sin">Add stock, scan barcodes, track suppliers, bill customers and print receipts — all from one account.</span>
+      </h1>
+      <p>Register your shop in a minute. Add products with photos, scan barcodes with your camera, track suppliers and profit, and every sale you print automatically updates your stock.</p>
+      <div class="hero-ctas">
+        <a class="btn btn-primary" href="#/register">${t('landing_cta_start')}</a>
+        <a class="btn btn-outline" style="border-color:rgba(255,255,255,.3);color:#fff;" href="#/login">${t('landing_cta_login')}</a>
+      </div>
+    </div>
+    <div class="receipt-mock">
+      <h4>KADE POS</h4>
+      <div class="sub">Bill #0417 · Today</div>
+      <div class="rline"><span>Rice 5kg</span><span>Rs. 950.00</span></div>
+      <div class="rline"><span>Milk Powder 400g</span><span>Rs. 620.00</span></div>
+      <div class="rline"><span>Soap x2</span><span>Rs. 240.00</span></div>
+      <div class="rtotal"><span>TOTAL</span><span>Rs. 1,810.00</span></div>
+    </div>
+  </section>
+  <section class="section">
+    <h2 class="section-title">Everything a shop counter needs</h2>
+    <p class="section-sub">No installs, no training manuals — open it in a browser and start selling.</p>
+    <div class="feature-grid">
+      <div class="feature-card"><div class="num">01</div><h3>Camera barcode scanning</h3><p>Scan products from your phone or laptop camera — no separate scanner hardware required.</p></div>
+      <div class="feature-card"><div class="num">02</div><h3>Auto stock deduction</h3><p>The moment you print a bill, that item's quantity reduces from inventory automatically.</p></div>
+      <div class="feature-card"><div class="num">03</div><h3>Low stock alerts</h3><p>Get a clear warning the moment any product drops to its reorder threshold.</p></div>
+      <div class="feature-card"><div class="num">04</div><h3>Supplier tracking</h3><p>Know exactly who you buy each product from, and how many items they supply.</p></div>
+      <div class="feature-card"><div class="num">05</div><h3>Bulk import</h3><p>Upload a CSV or Excel file to add your whole catalogue in one go.</p></div>
+      <div class="feature-card"><div class="num">06</div><h3>Reports & profit</h3><p>Charts, best-sellers and profit margins — exportable to Excel or PDF.</p></div>
+    </div>
+  </section>
+  <section class="section" style="padding-top:0;">
+    <h2 class="section-title">Get selling in three steps</h2>
+    <div class="steps">
+      <div class="step"><div class="step-num">1</div><h4>Register your shop</h4><p>Shop name, owner name, email and a password — verified in seconds.</p></div>
+      <div class="step"><div class="step-num">2</div><h4>Add your products</h4><p>Type them in, import a spreadsheet, or scan barcodes with your camera.</p></div>
+      <div class="step"><div class="step-num">3</div><h4>Start billing</h4><p>Scan, checkout, print. Stock and reports update themselves.</p></div>
+    </div>
+  </section>
+  <div class="footer-note">Demo build: shop data is stored for this app to function, and account verification is shown on-screen (no email server is connected in this preview). WhatsApp/SMS receipt sharing opens your device's own app with the message pre-filled — no messages are sent automatically. Not intended for storing real customer payment data.</div>
+  `;
+}
+
+/* ============================= AUTH PAGES ============================= */
+function renderRegister(){
+  return `<div class="auth-wrap"><div class="auth-card">
+    <h2>Create your shop account</h2>
+    <p class="sub">Set up Kade POS for your shop in under a minute.</p>
+    <div class="err-msg ${state.authError?'show':''}">${esc(state.authError)}</div>
+    <form data-form="register">
+      <div class="field"><label>Shop name</label><input name="shopName" required placeholder="e.g. Sanjeewa Stores"></div>
+      <div class="field"><label>Owner name</label><input name="ownerName" required placeholder="e.g. K. Sanjeewa"></div>
+      <div class="field"><label>Email</label><input type="email" name="email" required placeholder="you@example.com"></div>
+      <div class="field-row">
+        <div class="field"><label>Password</label><input type="password" name="password" required minlength="6" placeholder="min 6 characters"></div>
+        <div class="field"><label>Confirm password</label><input type="password" name="confirm" required minlength="6"></div>
+      </div>
+      <button class="btn btn-dark btn-block" type="submit">Create account</button>
+    </form>
+    <div class="auth-switch">Already have a shop account? <a href="#/login">Log in</a></div>
+  </div></div>`;
+}
+function renderVerify(){
+  return `<div class="auth-wrap"><div class="auth-card">
+    <h2>Verify your email</h2>
+    <p class="sub">One last step before your shop is ready.</p>
+    <div class="demo-banner">This preview has no email server connected, so here's your verification code directly:
+      <span class="code">${esc(state.verifyMessage||'------')}</span>
+    </div>
+    <div class="err-msg ${state.authError?'show':''}">${esc(state.authError)}</div>
+    <form data-form="verify">
+      <div class="field"><label>6-digit code</label><input name="code" required maxlength="6" placeholder="123456"></div>
+      <button class="btn btn-dark btn-block" type="submit">Verify & continue</button>
+    </form>
+    <div class="auth-switch"><a href="#" data-action="resendCode">Show code again</a></div>
+  </div></div>`;
+}
+function renderLogin(){
+  return `<div class="auth-wrap"><div class="auth-card">
+    <h2>Log in</h2>
+    <p class="sub">Welcome back — access your shop's register.</p>
+    <div class="err-msg ${state.authError?'show':''}">${esc(state.authError)}</div>
+    <form data-form="login">
+      <div class="field"><label>Email</label><input type="email" name="email" required></div>
+      <div class="field"><label>Password</label><input type="password" name="password" required></div>
+      <button class="btn btn-dark btn-block" type="submit">Log in</button>
+    </form>
+    <div class="auth-switch">New shop? <a href="#/register">Create an account</a></div>
+  </div></div>`;
+}
+
+/* ============================= HELPERS: low stock / range ============================= */
+function lowStockList(){ return state.products.filter(p=>Number(p.stock)<=Number(p.lowStock||5)); }
+function lowStockBanner(){
+  const low = lowStockList();
+  if(low.length===0) return '';
+  return `<div class="alert-banner">⚠ <b>${low.length}</b> product(s) at or below their low-stock threshold: ${low.slice(0,5).map(p=>esc(p.name)).join(', ')}${low.length>5?'…':''} <a href="#/products">Manage stock →</a></div>`;
+}
+function getRangeSales(range){
+  const now = new Date();
+  return state.sales.filter(s=>{
+    const d = new Date(s.date);
+    if(range==='today') return d.toDateString()===now.toDateString();
+    if(range==='week'){ const wk=new Date(now); wk.setDate(now.getDate()-7); return d>=wk; }
+    if(range==='month'){ const mo=new Date(now); mo.setMonth(now.getMonth()-1); return d>=mo; }
+    return true;
+  });
+}
+
+/* ============================= OVERVIEW ============================= */
+function renderOverview(){
+  const today = new Date().toDateString();
+  const todaySales = state.sales.filter(s=>new Date(s.date).toDateString()===today);
+  const todayTotal = todaySales.reduce((a,s)=>a+s.total,0);
+  const lowStock = lowStockList();
+  const recent = [...state.sales].sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,6);
+
+  if(state.products.length===0){
+    return `<div class="panel"><div class="empty-state">
+      <h4>Let's set up your shop</h4><p>You haven't added any products yet.</p>
+      <a class="btn btn-primary" href="#/products" style="margin-top:14px;">Add your first product</a>
+    </div></div>`;
+  }
+  return `
+  ${lowStockBanner()}
+  <div class="stat-grid">
+    <div class="stat-card"><div class="label">Today's sales</div><div class="value">${money(todayTotal)}</div></div>
+    <div class="stat-card"><div class="label">Bills today</div><div class="value">${todaySales.length}</div></div>
+    <div class="stat-card"><div class="label">Total products</div><div class="value">${state.products.length}</div></div>
+    <div class="stat-card ${lowStock.length?'warn':''}"><div class="label">Low stock items</div><div class="value">${lowStock.length}</div></div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h3>Recent sales</h3><a class="btn btn-outline btn-sm" href="#/sales">View all</a></div>
+    ${recent.length===0?'<div class="empty-state"><p>No sales recorded yet — head to POS to make your first sale.</p></div>':`
+    <table><thead><tr><th>Bill</th><th>Date</th><th>Items</th><th>Total</th></tr></thead><tbody>
+      ${recent.map(s=>`<tr><td class="mono">#${s.billNo}</td><td>${new Date(s.date).toLocaleString()}</td><td>${s.items.length}</td><td class="mono">${money(s.total)}</td></tr>`).join('')}
+    </tbody></table>`}
+  </div>`;
+}
+
+/* ============================= PRODUCTS ============================= */
+function renderProducts(){
+  return `
+  ${lowStockBanner()}
+  <div class="panel">
+    <div class="panel-head">
+      <h3>Product catalogue</h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-outline btn-sm" data-action="openScanner" data-mode="product">📷 Scan barcode</button>
+        <button class="btn btn-outline btn-sm" data-action="openImport">⇪ Import CSV/Excel</button>
+        <button class="btn btn-primary btn-sm" data-action="openAddProduct">+ ${t('btn_add')}</button>
+      </div>
+    </div>
+    <div class="search-bar"><input id="productSearch" placeholder="${t('search_ph')}"></div>
+    ${state.products.length===0?`<div class="empty-state"><h4>No products yet</h4><p>Add your first product to start billing.</p></div>`:`
+    <table id="productTable"><thead><tr><th></th><th>Name</th><th>Barcode</th><th>Price</th><th>Cost</th><th>Stock</th><th>Supplier</th><th>Category</th><th></th></tr></thead><tbody>
+      ${state.products.map(p=>{
+        const sup = state.suppliers.find(s=>s.id===p.supplierId);
+        return `<tr class="${Number(p.stock)<=Number(p.lowStock||5)?'low-stock':''}" data-row-search="${esc((p.name+' '+p.barcode).toLowerCase())}">
+        <td>${p.image?`<img src="${p.image}" class="thumb">`:`<div class="thumb-placeholder">—</div>`}</td>
+        <td><b>${esc(p.name)}</b></td>
+        <td class="mono">${esc(p.barcode||'—')}</td>
+        <td class="mono">${money(p.price)}</td>
+        <td class="mono">${p.cost?money(p.cost):'—'}</td>
+        <td class="mono">${p.stock} ${Number(p.stock)<=Number(p.lowStock||5)?'<span class="badge badge-low">LOW</span>':''}</td>
+        <td>${sup?esc(sup.name):'—'}</td>
+        <td>${esc(p.category||'—')}</td>
+        <td class="row-actions">
+          <button class="btn btn-outline btn-sm" data-action="editProduct" data-id="${p.id}">${t('btn_edit')}</button>
+          <button class="btn btn-danger btn-sm" data-action="deleteProduct" data-id="${p.id}">${t('btn_delete')}</button>
+        </td>
+      </tr>`;}).join('')}
+    </tbody></table>`}
+  </div>`;
+}
+
+/* ============================= SUPPLIERS ============================= */
+function renderSuppliers(){
+  return `<div class="panel">
+    <div class="panel-head"><h3>Suppliers</h3><button class="btn btn-primary btn-sm" data-action="openAddSupplier">+ Add supplier</button></div>
+    ${state.suppliers.length===0?`<div class="empty-state"><h4>No suppliers yet</h4><p>Track who you buy stock from, and see how many products come from each one.</p></div>`:`
+    <table><thead><tr><th>Name</th><th>Phone</th><th>Products supplied</th><th>Note</th><th></th></tr></thead><tbody>
+      ${state.suppliers.map(s=>{
+        const count = state.products.filter(p=>p.supplierId===s.id).length;
+        return `<tr><td><b>${esc(s.name)}</b></td><td class="mono">${esc(s.phone||'—')}</td><td>${count}</td><td>${esc(s.note||'—')}</td>
+        <td class="row-actions">
+          <button class="btn btn-outline btn-sm" data-action="editSupplier" data-id="${s.id}">${t('btn_edit')}</button>
+          <button class="btn btn-danger btn-sm" data-action="deleteSupplier" data-id="${s.id}">${t('btn_delete')}</button>
+        </td></tr>`;
+      }).join('')}
+    </tbody></table>`}
+  </div>`;
+}
+
+/* ============================= POS ============================= */
+function renderPOS(){
+  const total = state.cart.reduce((a,c)=>a+c.price*c.qty,0);
+  return `
+  ${lowStockBanner()}
+  <div class="pos-grid">
+    <div>
+      <div class="panel">
+        <div class="panel-head"><h3>Products</h3><button class="btn btn-primary btn-sm" data-action="openScanner" data-mode="pos">📷 Scan barcode</button></div>
+        <div class="search-bar"><input id="posSearch" placeholder="Search product or scan barcode, then press Enter…"></div>
+        ${state.products.length===0?`<div class="empty-state"><p>Add products first from the Products page.</p></div>`:`
+        <div class="product-pick" id="posPickGrid">
+          ${state.products.map(p=>`
+          <button class="pick-card" data-row-search="${esc((p.name+' '+p.barcode).toLowerCase())}" data-action="addToCart" data-id="${p.id}" ${Number(p.stock)<=0?'disabled':''}>
+            ${p.image?`<img src="${p.image}" class="pick-thumb">`:''}
+            <div class="pick-body">
+              <div class="pname">${esc(p.name)}</div>
+              <div class="pmeta"><span>${money(p.price)}</span></div>
+              <div class="pstock">${Number(p.stock)<=0?'Out of stock':p.stock+' in stock'}</div>
+            </div>
+          </button>`).join('')}
+        </div>`}
+      </div>
+    </div>
+    <div class="cart-panel">
+      <h3>Current bill</h3>
+      ${state.cart.length===0?`<div class="cart-empty">Cart is empty.<br>Scan or tap a product to add it.</div>`:`
+      ${state.cart.map(c=>`
+      <div class="cart-item">
+        <div class="ci-name">${esc(c.name)}<small>${money(c.price)} each</small></div>
+        <div class="qty-ctrl"><button data-action="cartDec" data-id="${c.productId}">−</button><span>${c.qty}</span><button data-action="cartInc" data-id="${c.productId}">+</button></div>
+        <button class="btn btn-ghost btn-sm" style="color:#E7A9A9;" data-action="cartRemove" data-id="${c.productId}">✕</button>
+      </div>`).join('')}
+      <div class="cart-total"><span>Total</span><span>${money(total)}</span></div>
+      <div class="field" style="margin-top:14px;margin-bottom:6px;"><label>Customer phone (optional)</label><input id="customerPhoneInput" placeholder="07XXXXXXXX" value="${esc(state.customerPhone)}"></div>
+      <button class="btn btn-primary btn-block" style="margin-top:6px;" data-action="completeSale">${t('complete_sale')}</button>
+      `}
+    </div>
+  </div>`;
+}
+
+/* ============================= SALES HISTORY ============================= */
+function renderSalesHistory(){
+  const list = [...state.sales].sort((a,b)=>new Date(b.date)-new Date(a.date));
+  return `<div class="panel">
+    <div class="panel-head"><h3>All sales</h3></div>
+    ${list.length===0?`<div class="empty-state"><h4>No sales yet</h4><p>Completed sales will show up here.</p></div>`:`
+    <table><thead><tr><th>Bill</th><th>Date</th><th>Items</th><th>Total</th><th></th></tr></thead><tbody>
+      ${list.map(s=>`<tr>
+        <td class="mono">#${s.billNo}</td><td>${new Date(s.date).toLocaleString()}</td><td>${s.items.length}</td><td class="mono">${money(s.total)}</td>
+        <td><button class="btn btn-outline btn-sm" data-action="viewSale" data-id="${s.id}">View / Share / Reprint</button></td>
+      </tr>`).join('')}
+    </tbody></table>`}
+  </div>`;
+}
+
+/* ============================= REPORTS ============================= */
+function renderReports(){
+  const range = state.reportRange;
+  const sales = getRangeSales(range);
+  const revenue = sales.reduce((a,s)=>a+s.total,0);
+  let cost=0, itemsSold=0;
+  const bestMap = {};
+  sales.forEach(s=>s.items.forEach(i=>{
+    cost += (i.cost||0)*i.qty;
+    itemsSold += i.qty;
+    bestMap[i.name] = (bestMap[i.name]||0) + i.qty;
+  }));
+  const profit = revenue - cost;
+  const best = Object.entries(bestMap).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  return `
+  <div class="filter-pills">
+    ${['today','week','month','all'].map(r=>`<button class="pill ${range===r?'active':''}" data-action="setReportRange" data-range="${r}">${r==='today'?'Today':r==='week'?'This week':r==='month'?'This month':'All time'}</button>`).join('')}
+  </div>
+  <div class="stat-grid">
+    <div class="stat-card"><div class="label">Revenue</div><div class="value">${money(revenue)}</div></div>
+    <div class="stat-card"><div class="label">Profit</div><div class="value">${money(profit)}</div></div>
+    <div class="stat-card"><div class="label">Items sold</div><div class="value">${itemsSold}</div></div>
+    <div class="stat-card"><div class="label">Bills</div><div class="value">${sales.length}</div></div>
+  </div>
+  <div class="chart-wrap"><canvas id="salesChartCanvas"></canvas></div>
+  <div class="panel">
+    <div class="panel-head"><h3>Best-selling items</h3></div>
+    ${best.length===0?`<div class="empty-state"><p>No sales in this period yet.</p></div>`:`
+    <table><thead><tr><th>Product</th><th>Qty sold</th></tr></thead><tbody>
+      ${best.map(([name,qty])=>`<tr><td>${esc(name)}</td><td class="mono">${qty}</td></tr>`).join('')}
+    </tbody></table>`}
+  </div>
+  <div class="report-actions">
+    <button class="btn btn-outline" data-action="exportExcel">⇩ Export to Excel</button>
+    <button class="btn btn-outline" data-action="exportPdf">⇩ Export to PDF</button>
+  </div>`;
+}
+let salesChart = null;
+function drawSalesChart(){
+  const canvas = document.getElementById('salesChartCanvas');
+  if(!canvas || typeof Chart==='undefined') return;
+  const sales = getRangeSales(state.reportRange);
+  const byDay = {};
+  sales.forEach(s=>{ const day = new Date(s.date).toLocaleDateString(); byDay[day]=(byDay[day]||0)+s.total; });
+  const labels = Object.keys(byDay);
+  const data = Object.values(byDay);
+  if(salesChart){ salesChart.destroy(); salesChart=null; }
+  salesChart = new Chart(canvas.getContext('2d'), {
+    type:'bar',
+    data:{ labels, datasets:[{ label:'Sales', data, backgroundColor:'#E2A33B', borderRadius:4 }] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{ y:{ beginAtZero:true } } }
+  });
+}
+
+/* ============================= SETTINGS ============================= */
+function renderSettings(){
+  const s = state.shop, set = state.settings;
+  return `
+  <div class="panel">
+    <div class="panel-head"><h3>Shop details</h3></div>
+    <form data-form="settingsShop">
+      <div class="field-row">
+        <div class="field"><label>Shop name</label><input name="shopName" value="${esc(s.shopName)}" required></div>
+        <div class="field"><label>Owner name</label><input name="ownerName" value="${esc(s.ownerName)}" required></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Print style</label>
+          <select name="printStyle">
+            <option value="thermal58" ${set.printStyle==='thermal58'?'selected':''}>Thermal receipt — 58mm</option>
+            <option value="thermal80" ${set.printStyle==='thermal80'?'selected':''}>Thermal receipt — 80mm</option>
+            <option value="a5" ${set.printStyle==='a5'?'selected':''}>Normal printer — A5 page</option>
+          </select>
+        </div>
+        <div class="field"><label>Currency prefix</label><input name="currency" value="${esc(set.currency||'Rs.')}" required></div>
+      </div>
+      <button class="btn btn-dark" type="submit">${t('btn_save')}</button>
+    </form>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h3>Display preferences</h3></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <button class="btn btn-outline" data-action="toggleLang">Language: ${state.lang==='en'?'English':'සිංහල'} (tap to switch)</button>
+      <button class="btn btn-outline" data-action="toggleTheme">Theme: ${state.theme==='dark'?'Dark':'Light'} (tap to switch)</button>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h3>Change password</h3></div>
+    <div class="err-msg ${state.authError?'show':''}">${esc(state.authError)}</div>
+    <form data-form="changePassword">
+      <div class="field-row">
+        <div class="field"><label>Current password</label><input type="password" name="current" required></div>
+        <div class="field"><label>New password</label><input type="password" name="next" required minlength="6"></div>
+      </div>
+      <button class="btn btn-outline" type="submit">Update password</button>
+    </form>
+  </div>
+  <div class="footer-note">Account email: ${esc(s.email)} · Shop created ${new Date(s.createdAt).toLocaleDateString()}</div>`;
+}
+
+/* ============================= MODALS ============================= */
+function renderModalOverlay(){
+  const m = state.modal;
+  if(m.type==='product') return productModal();
+  if(m.type==='scanner') return scannerModal();
+  if(m.type==='saleDetail') return saleDetailModal(m.sale);
+  if(m.type==='supplier') return supplierModal();
+  if(m.type==='import') return importModal();
+  return '';
+}
+function productModal(){
+  const d = state.productDraft;
+  const isEdit = !!d.id;
+  const supplierOptions = state.suppliers.map(s=>`<option value="${s.id}" ${d.supplierId===s.id?'selected':''}>${esc(s.name)}</option>`).join('');
+  return `<div class="modal-overlay" data-action="overlayClose">
+    <div class="modal-box" data-stop="1">
+      <div class="modal-head"><h3>${isEdit?'Edit product':'Add product'}</h3><button class="modal-close" data-action="closeModal">✕</button></div>
+      <form data-form="product">
+        <div class="img-upload-row">
+          ${d.image?`<img src="${d.image}" class="img-preview">`:`<div class="img-preview" style="display:flex;align-items:center;justify-content:center;color:var(--ink-soft);font-size:11px;">No image</div>`}
+          <div>
+            <input type="file" accept="image/*" id="productImageInput">
+            ${d.image?`<button type="button" class="btn btn-ghost btn-sm" data-action="removeProductImage">Remove image</button>`:''}
+          </div>
+        </div>
+        <div class="field"><label>Product name</label><input name="name" required value="${esc(d.name)}" placeholder="e.g. Rice 5kg"></div>
+        <div class="field"><label>Barcode</label>
+          <div style="display:flex;gap:8px;">
+            <input name="barcode" value="${esc(d.barcode)}" placeholder="Scan or type barcode">
+            <button type="button" class="btn btn-outline btn-sm" data-action="openScanner" data-mode="product">Scan</button>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>Selling price</label><input name="price" type="number" min="0" step="0.01" required value="${esc(d.price)}"></div>
+          <div class="field"><label>Cost price</label><input name="cost" type="number" min="0" step="0.01" value="${esc(d.cost)}" placeholder="for profit tracking"></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>Stock quantity</label><input name="stock" type="number" min="0" step="1" required value="${esc(d.stock)}"></div>
+          <div class="field"><label>Low stock alert at</label><input name="lowStock" type="number" min="0" step="1" value="${esc(d.lowStock||5)}"></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>Category (optional)</label><input name="category" value="${esc(d.category)}"></div>
+          <div class="field"><label>Supplier (optional)</label><select name="supplierId"><option value="">—</option>${supplierOptions}</select></div>
+        </div>
+        <div style="display:flex;gap:10px;margin-top:6px;">
+          <button class="btn btn-dark" type="submit">${t('btn_save')}</button>
+          <button class="btn btn-outline" type="button" data-action="closeModal">${t('btn_cancel')}</button>
+        </div>
+      </form>
+    </div>
+  </div>`;
+}
+function scannerModal(){
+  return `<div class="modal-overlay" data-action="overlayClose">
+    <div class="modal-box" data-stop="1">
+      <div class="modal-head"><h3>Scan barcode</h3><button class="modal-close" data-action="closeModal">✕</button></div>
+      <div class="scanner-view" id="scannerViewport"></div>
+      <div class="scanner-status" id="scannerStatus">Point your camera at a barcode…</div>
+      <div class="divider-or">or enter manually</div>
+      <form data-form="manualBarcode">
+        <div class="field" style="margin-bottom:10px;"><input name="code" autofocus placeholder="Type or scan with a USB scanner, then press Enter"></div>
+        <button class="btn btn-dark btn-block" type="submit">Use this code</button>
+      </form>
+    </div>
+  </div>`;
+}
+function saleDetailModal(s){
+  return `<div class="modal-overlay" data-action="overlayClose">
+    <div class="modal-box" data-stop="1">
+      <div class="modal-head"><h3>Bill #${s.billNo}</h3><button class="modal-close" data-action="closeModal">✕</button></div>
+      <div class="receipt-preview">
+        <div class="rp-head"><b>${esc(state.shop.shopName)}</b><br>${new Date(s.date).toLocaleString()}</div>
+        <hr>
+        ${s.items.map(i=>`<div class="rp-line"><span>${esc(i.name)} x${i.qty}</span><span>${money(i.price*i.qty)}</span></div>`).join('')}
+        <hr>
+        <div class="rp-line" style="font-weight:700;"><span>TOTAL</span><span>${money(s.total)}</span></div>
+      </div>
+      <div class="field" style="margin-top:14px;"><label>Customer phone</label><input id="saleDetailPhone" value="${esc(s.customerPhone||'')}" placeholder="07XXXXXXXX"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+        <button class="btn btn-primary btn-sm" data-action="reprintSale" data-id="${s.id}">🖨 Print again</button>
+        <button class="btn btn-outline btn-sm" data-action="sendWhatsapp" data-id="${s.id}">Send via WhatsApp</button>
+        <button class="btn btn-outline btn-sm" data-action="sendSms" data-id="${s.id}">Send via SMS</button>
+      </div>
+      <div class="field-hint" style="margin-top:8px;">Opens WhatsApp / your SMS app with the receipt pre-filled for you to send.</div>
+    </div>
+  </div>`;
+}
+function supplierModal(){
+  const d = state.supplierDraft;
+  return `<div class="modal-overlay" data-action="overlayClose">
+    <div class="modal-box" data-stop="1">
+      <div class="modal-head"><h3>${d.id?'Edit supplier':'Add supplier'}</h3><button class="modal-close" data-action="closeModal">✕</button></div>
+      <form data-form="supplier">
+        <div class="field"><label>Supplier name</label><input name="name" required value="${esc(d.name)}"></div>
+        <div class="field"><label>Phone</label><input name="phone" value="${esc(d.phone)}"></div>
+        <div class="field"><label>Note</label><input name="note" value="${esc(d.note)}" placeholder="e.g. delivers every Monday"></div>
+        <div style="display:flex;gap:10px;">
+          <button class="btn btn-dark" type="submit">${t('btn_save')}</button>
+          <button class="btn btn-outline" type="button" data-action="closeModal">${t('btn_cancel')}</button>
+        </div>
+      </form>
+    </div>
+  </div>`;
+}
+function importModal(){
+  return `<div class="modal-overlay" data-action="overlayClose">
+    <div class="modal-box" data-stop="1">
+      <div class="modal-head"><h3>Bulk import products</h3><button class="modal-close" data-action="closeModal">✕</button></div>
+      <p style="font-size:13.5px;color:var(--ink-soft);margin-top:0;">Upload a CSV or Excel (.xlsx) file with columns: <b>name, barcode, price, cost, stock, category, lowStock</b>.</p>
+      <div class="import-drop">
+        <div>📄 Choose a file to import</div>
+        <input type="file" id="importFileInput" accept=".csv,.xlsx,.xls">
+      </div>
+      <button class="btn btn-outline btn-sm" data-action="downloadSample">Download sample template</button>
+      <div id="importStatus" class="scanner-status"></div>
+    </div>
+  </div>`;
+}
+
+/* ============================= RECEIPT / PRINT / SHARE ============================= */
+function setPrintSize(style){
+  const w = style==='thermal58' ? '58mm' : style==='thermal80' ? '80mm' : '148mm';
+  document.getElementById('printPageStyle').textContent = `@page{ size:${w} auto; margin:4mm; }`;
+}
+function renderReceiptHTML(sale){
+  const s = state.shop;
+  return `<div style="font-family:'IBM Plex Mono',monospace;font-size:12px;width:100%;color:#000;">
+    <div style="text-align:center;margin-bottom:8px;"><b style="font-size:15px;">${esc(s.shopName)}</b><br>${esc(s.ownerName)}<br>Bill #${sale.billNo} · ${new Date(sale.date).toLocaleString()}</div>
+    <div style="border-top:1px dashed #000;margin:6px 0;"></div>
+    ${sale.items.map(i=>`<div style="display:flex;justify-content:space-between;"><span>${esc(i.name)} x${i.qty}</span><span>${money(i.price*i.qty)}</span></div>`).join('')}
+    <div style="border-top:1px dashed #000;margin:6px 0;"></div>
+    <div style="display:flex;justify-content:space-between;font-weight:700;font-size:14px;"><span>TOTAL</span><span>${money(sale.total)}</span></div>
+    <div style="text-align:center;margin-top:12px;">Thank you!</div>
+  </div>`;
+}
+function printSale(sale){
+  document.getElementById('receipt').innerHTML = renderReceiptHTML(sale);
+  setPrintSize((state.settings&&state.settings.printStyle)||'thermal80');
+  setTimeout(()=>window.print(), 50);
+}
+function buildReceiptText(s){
+  const lines = [state.shop.shopName, `Bill #${s.billNo} - ${new Date(s.date).toLocaleString()}`, ''];
+  s.items.forEach(i=>lines.push(`${i.name} x${i.qty} - ${money(i.price*i.qty)}`));
+  lines.push('', `TOTAL: ${money(s.total)}`, 'Thank you!');
+  return lines.join('\n');
+}
+
+/* ============================= TOAST ============================= */
+function showToast(msg, type){
+  const host = document.getElementById('toastHost');
+  const div = document.createElement('div');
+  div.className = 'toast'+(type==='err'?' toast-err':'');
+  div.textContent = msg;
+  host.appendChild(div);
+  setTimeout(()=>{ div.classList.add('out'); setTimeout(()=>div.remove(),300); }, 2300);
+}
+
+/* ============================= IMAGE HELPER ============================= */
+function fileToResizedDataURL(file, maxDim, quality){
+  return new Promise((resolve,reject)=>{
+    const reader = new FileReader();
+    reader.onload = e=>{
+      const img = new Image();
+      img.onload = ()=>{
+        let w=img.width, h=img.height;
+        if(w>h){ if(w>maxDim){ h=Math.round(h*maxDim/w); w=maxDim; } } else { if(h>maxDim){ w=Math.round(w*maxDim/h); h=maxDim; } }
+        const canvas=document.createElement('canvas'); canvas.width=w; canvas.height=h;
+        canvas.getContext('2d').drawImage(img,0,0,w,h);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.onerror=reject;
+      img.src = e.target.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+/* ============================= SCANNER (Quagga) ============================= */
+let scannerRunning = false, scannerLock = false;
+function startScanner(){
+  const vp = document.getElementById('scannerViewport');
+  if(!vp || typeof Quagga==='undefined'){ setScannerStatus('Camera scanning unavailable in this browser — use manual entry below.'); return; }
+  scannerLock = false;
+  Quagga.init({
+    inputStream:{ name:'Live', type:'LiveStream', target:vp, constraints:{ facingMode:'environment' } },
+    decoder:{ readers:['ean_reader','ean_8_reader','upc_reader','upc_e_reader','code_128_reader'] },
+    locate:true
+  }, function(err){
+    if(err){ setScannerStatus('Camera not available (permission blocked or unsupported here). Use manual entry below.'); return; }
+    scannerRunning = true; Quagga.start(); setScannerStatus('Point your camera at a barcode…');
+  });
+  Quagga.onDetected(onBarcodeDetected);
+}
+function stopScanner(){ if(scannerRunning){ try{ Quagga.offDetected(onBarcodeDetected); Quagga.stop(); }catch(e){} } scannerRunning=false; }
+function setScannerStatus(msg){ const el=document.getElementById('scannerStatus'); if(el) el.textContent=msg; }
+function onBarcodeDetected(result){
+  if(scannerLock) return;
+  const code = result && result.codeResult && result.codeResult.code;
+  if(!code) return;
+  scannerLock = true;
+  handleScannedCode(code);
+}
+function handleScannedCode(code){
+  stopScanner();
+  const mode = state.modal && state.modal.mode;
+  state.modal = null;
+  if(mode==='pos') addToCartByBarcode(code);
+  else if(mode==='product') openAddOrEditFromBarcode(code);
+  render();
+}
+function findByBarcode(code){ return state.products.find(p=>p.barcode && p.barcode===code); }
+function addToCartByBarcode(code){
+  const p = findByBarcode(code);
+  if(!p){ showToast('No product with that barcode — add it in Products.', 'err'); return; }
+  addToCart(p.id);
+}
+function addToCart(id){
+  const p = state.products.find(x=>x.id===id);
+  if(!p) return;
+  if(Number(p.stock)<=0){ showToast('Out of stock', 'err'); return; }
+  const existing = state.cart.find(c=>c.productId===id);
+  const currentQty = existing? existing.qty : 0;
+  if(currentQty+1 > Number(p.stock)){ showToast('Not enough stock', 'err'); return; }
+  if(existing) existing.qty += 1;
+  else state.cart.push({productId:p.id, name:p.name, price:Number(p.price), cost:Number(p.cost||0), qty:1});
+  render();
+}
+function openAddOrEditFromBarcode(code){
+  const existing = findByBarcode(code);
+  if(existing){ state.productDraft = {...existing}; }
+  else { state.productDraft = {id:null,name:'',barcode:code,price:'',cost:'',stock:'',category:'',lowStock:5,supplierId:'',image:''}; }
+  state.modal = {type:'product'};
+  showToast('Barcode captured: '+code);
+}
+
+/* ============================= BULK IMPORT ============================= */
+function attachImportHandler(){
+  const inp = document.getElementById('importFileInput');
+  if(!inp) return;
+  inp.addEventListener('change', ()=>{
+    const file = inp.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = (e)=>{
+      try{
+        const wb = XLSX.read(e.target.result, {type:'array'});
+        const sheet = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(sheet, {defval:''});
+        processImportRows(rows);
+      }catch(err){ setImportStatus('Could not read file. Make sure it is a valid CSV/Excel file.'); }
+    };
+    reader.readAsArrayBuffer(file);
+  });
+}
+function setImportStatus(msg){ const el=document.getElementById('importStatus'); if(el) el.textContent=msg; }
+async function processImportRows(rows){
+  let added=0, skipped=0;
+  rows.forEach(r=>{
+    const keys = {};
+    Object.keys(r).forEach(k=>{ keys[k.toLowerCase().trim()] = r[k]; });
+    const name = (keys.name||'').toString().trim();
+    const price = Number(keys.price||0);
+    if(!name || !price){ skipped++; return; }
+    state.products.push({
+      id: uid('prod'), name, barcode:(keys.barcode||'').toString().trim(),
+      price, cost:Number(keys.cost||0), stock:Number(keys.stock||0),
+      category:(keys.category||'').toString().trim(), lowStock:Number(keys.lowstock||5),
+      supplierId:'', image:''
+    });
+    added++;
+  });
+  await setJSON('products:'+state.session.shopId, state.products, true);
+  setImportStatus(`Imported ${added} product(s)${skipped?`, skipped ${skipped} invalid row(s)`:''}.`);
+  showToast(`Imported ${added} products`);
+  render();
+}
+function downloadSampleTemplate(){
+  const ws = XLSX.utils.json_to_sheet([{name:'Rice 5kg', barcode:'4791234567890', price:950, cost:820, stock:20, category:'Groceries', lowStock:5}]);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Products');
+  XLSX.writeFile(wb, 'kade-pos-sample-products.xlsx');
+}
+
+/* ============================= ACTIONS ============================= */
+const actions = {
+  async logout(){
+    await delKey('session', false);
+    state.session=null; state.shop=null; state.products=[]; state.sales=[]; state.settings=null; state.cart=[]; state.suppliers=[];
+    go('#/');
+  },
+  async toggleLang(){ state.lang = state.lang==='en'?'si':'en'; await setJSON('lang', state.lang, false); render(); },
+  async toggleTheme(){
+    state.theme = state.theme==='light'?'dark':'light';
+    document.documentElement.setAttribute('data-theme', state.theme);
+    await setJSON('theme', state.theme, false); render();
+  },
+  openAddProduct(){ state.productDraft = {id:null,name:'',barcode:'',price:'',cost:'',stock:'',category:'',lowStock:5,supplierId:'',image:''}; state.modal={type:'product'}; render(); },
+  editProduct(t){ const p = state.products.find(x=>x.id===t.dataset.id); if(!p) return; state.productDraft = {...p}; state.modal={type:'product'}; render(); },
+  removeProductImage(){ state.productDraft.image=''; render(); },
+  async deleteProduct(t){
+    if(!confirm('Delete this product? This cannot be undone.')) return;
+    state.products = state.products.filter(p=>p.id!==t.dataset.id);
+    await setJSON('products:'+state.session.shopId, state.products, true);
+    showToast('Product deleted'); render();
+  },
+  openScanner(t){ state.modal = {type:'scanner', mode:t.dataset.mode}; render(); },
+  closeModal(){ stopScanner(); state.modal=null; render(); },
+  overlayClose(t,e){ if(e.target.dataset.action==='overlayClose'){ stopScanner(); state.modal=null; render(); } },
+  cartInc(t){ addToCart(t.dataset.id); },
+  cartDec(t){
+    const c = state.cart.find(x=>x.productId===t.dataset.id);
+    if(!c) return;
+    c.qty -= 1;
+    if(c.qty<=0) state.cart = state.cart.filter(x=>x.productId!==t.dataset.id);
+    render();
+  },
+  cartRemove(t){ state.cart = state.cart.filter(x=>x.productId!==t.dataset.id); render(); },
+  async completeSale(){
+    if(state.cart.length===0) return;
+    for(const c of state.cart){
+      const p = state.products.find(x=>x.id===c.productId);
+      if(!p || Number(p.stock) < c.qty){ showToast('Not enough stock for '+(p?p.name:'an item'), 'err'); return; }
+    }
+    state.cart.forEach(c=>{ const p = state.products.find(x=>x.id===c.productId); p.stock = Number(p.stock) - c.qty; });
+    const sale = {
+      id: uid('sale'), billNo: state.sales.length+1, date: new Date().toISOString(),
+      items: state.cart.map(c=>({productId:c.productId,name:c.name,price:c.price,cost:c.cost||0,qty:c.qty})),
+      total: state.cart.reduce((a,c)=>a+c.price*c.qty,0),
+      customerPhone: state.customerPhone||''
+    };
+    state.sales.push(sale);
+    await setJSON('products:'+state.session.shopId, state.products, true);
+    await setJSON('sales:'+state.session.shopId, state.sales, true);
+    printSale(sale);
+    state.cart = []; state.customerPhone='';
+    showToast('Sale completed — Bill #'+sale.billNo);
+    render();
+  },
+  viewSale(t){ const s = state.sales.find(x=>x.id===t.dataset.id); if(!s) return; state.modal = {type:'saleDetail', sale:s}; render(); },
+  reprintSale(t){ const s = state.sales.find(x=>x.id===t.dataset.id); if(s) printSale(s); },
+  sendWhatsapp(t){
+    const s = state.sales.find(x=>x.id===t.dataset.id); if(!s) return;
+    const phoneInput = document.getElementById('saleDetailPhone');
+    const phone = (phoneInput?phoneInput.value:s.customerPhone||'').replace(/[^0-9+]/g,'');
+    if(!phone){ showToast('Enter a customer phone number first','err'); return; }
+    window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(buildReceiptText(s)), '_blank');
+  },
+  sendSms(t){
+    const s = state.sales.find(x=>x.id===t.dataset.id); if(!s) return;
+    const phoneInput = document.getElementById('saleDetailPhone');
+    const phone = (phoneInput?phoneInput.value:s.customerPhone||'').replace(/[^0-9+]/g,'');
+    if(!phone){ showToast('Enter a customer phone number first','err'); return; }
+    window.location.href = 'sms:'+phone+'?body='+encodeURIComponent(buildReceiptText(s));
+  },
+  openAddSupplier(){ state.supplierDraft = {id:null,name:'',phone:'',note:''}; state.modal={type:'supplier'}; render(); },
+  editSupplier(t){ const s = state.suppliers.find(x=>x.id===t.dataset.id); if(!s) return; state.supplierDraft={...s}; state.modal={type:'supplier'}; render(); },
+  async deleteSupplier(t){
+    if(!confirm('Delete this supplier?')) return;
+    state.suppliers = state.suppliers.filter(s=>s.id!==t.dataset.id);
+    await setJSON('suppliers:'+state.session.shopId, state.suppliers, true);
+    showToast('Supplier deleted'); render();
+  },
+  openImport(){ state.modal = {type:'import'}; render(); },
+  downloadSample(){ downloadSampleTemplate(); },
+  setReportRange(t){ state.reportRange = t.dataset.range; render(); },
+  exportExcel(){
+    const sales = getRangeSales(state.reportRange);
+    const rows = [];
+    sales.forEach(s=>s.items.forEach(i=>rows.push({Bill:s.billNo, Date:new Date(s.date).toLocaleString(), Product:i.name, Qty:i.qty, Price:i.price, Total:i.price*i.qty})));
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Sales');
+    XLSX.writeFile(wb, 'sales-report.xlsx');
+  },
+  exportPdf(){
+    const sales = getRangeSales(state.reportRange);
+    const revenue = sales.reduce((a,s)=>a+s.total,0);
+    const html = `<div style="font-family:Inter,sans-serif;padding:10px;color:#000;">
+      <h2>${esc(state.shop.shopName)} — Sales Report</h2>
+      <p>${state.reportRange} · Generated ${new Date().toLocaleString()}</p>
+      <p><b>Total revenue: ${money(revenue)}</b></p>
+      <table style="width:100%;border-collapse:collapse;font-size:12px;">
+        <tr><th style="text-align:left;border-bottom:1px solid #ccc;">Bill</th><th style="text-align:left;border-bottom:1px solid #ccc;">Date</th><th style="text-align:left;border-bottom:1px solid #ccc;">Total</th></tr>
+        ${sales.map(s=>`<tr><td>#${s.billNo}</td><td>${new Date(s.date).toLocaleString()}</td><td>${money(s.total)}</td></tr>`).join('')}
+      </table>
+    </div>`;
+    document.getElementById('receipt').innerHTML = html;
+    document.getElementById('printPageStyle').textContent = '@page{ size:auto; margin:14mm; }';
+    setTimeout(()=>window.print(), 50);
+  },
+  async resendCode(){
+    if(!state.pendingShopId) return;
+    const shop = await getJSON('shop:'+state.pendingShopId, true, null);
+    if(!shop) return;
+    state.verifyMessage = shop.verifyCode; render();
+  }
+};
+
+/* ============================= FORMS ============================= */
+const forms = {
+  async register(form){
+    state.authError='';
+    const data = Object.fromEntries(new FormData(form).entries());
+    const email = data.email.trim().toLowerCase();
+    if(data.password !== data.confirm){ state.authError='Passwords do not match.'; render(); return; }
+    if(data.password.length < 6){ state.authError='Password must be at least 6 characters.'; render(); return; }
+    const existing = await getJSON('emailIndex:'+email, true, null);
+    if(existing){ state.authError='An account with this email already exists.'; render(); return; }
+    const shopId = uid('shop');
+    const code = genCode();
+    const shop = { shopId, shopName:data.shopName.trim(), ownerName:data.ownerName.trim(), email,
+      passwordHash: await hashPass(data.password), verified:false, verifyCode:code, createdAt: new Date().toISOString() };
+    await setJSON('shop:'+shopId, shop, true);
+    await setJSON('emailIndex:'+email, {shopId}, true);
+    await setJSON('products:'+shopId, [], true);
+    await setJSON('sales:'+shopId, [], true);
+    await setJSON('settings:'+shopId, {printStyle:'thermal80', currency:'Rs.'}, true);
+    await setJSON('suppliers:'+shopId, [], true);
+    state.pendingShopId = shopId; state.pendingEmail = email; state.verifyMessage = code; state.authError='';
+    go('#/verify');
+  },
+  async verify(form){
+    state.authError='';
+    const data = Object.fromEntries(new FormData(form).entries());
+    const shop = await getJSON('shop:'+state.pendingShopId, true, null);
+    if(!shop){ state.authError='Something went wrong — please register again.'; render(); return; }
+    if(data.code.trim() !== shop.verifyCode){ state.authError='Incorrect code. Try again.'; render(); return; }
+    shop.verified = true;
+    await setJSON('shop:'+shop.shopId, shop, true);
+    state.session = {shopId:shop.shopId, email:shop.email}; state.shop = shop;
+    await setJSON('session', state.session, false);
+    await loadShopData();
+    go('#/dashboard');
+  },
+  async login(form){
+    state.authError='';
+    const data = Object.fromEntries(new FormData(form).entries());
+    const email = data.email.trim().toLowerCase();
+    const idx = await getJSON('emailIndex:'+email, true, null);
+    if(!idx){ state.authError='No account found with this email.'; render(); return; }
+    const shop = await getJSON('shop:'+idx.shopId, true, null);
+    if(!shop){ state.authError='Account not found.'; render(); return; }
+    const ph = await hashPass(data.password);
+    if(ph !== shop.passwordHash){ state.authError='Incorrect password.'; render(); return; }
+    if(!shop.verified){ state.pendingShopId = shop.shopId; state.verifyMessage = shop.verifyCode; go('#/verify'); return; }
+    state.session = {shopId:shop.shopId, email:shop.email}; state.shop = shop;
+    await setJSON('session', state.session, false);
+    await loadShopData();
+    go('#/dashboard');
+  },
+  async product(form){
+    const data = Object.fromEntries(new FormData(form).entries());
+    const d = state.productDraft;
+    const payload = { name:data.name.trim(), barcode:data.barcode.trim(), price:Number(data.price), cost:Number(data.cost||0),
+      stock:Number(data.stock), category:data.category.trim(), lowStock:Number(data.lowStock||5),
+      supplierId:data.supplierId||'', image:d.image||'' };
+    if(d.id){ const p = state.products.find(x=>x.id===d.id); Object.assign(p, payload); }
+    else { state.products.push({id:uid('prod'), ...payload}); }
+    await setJSON('products:'+state.session.shopId, state.products, true);
+    state.modal = null; showToast('Product saved'); render();
+  },
+  manualBarcode(form){
+    const data = Object.fromEntries(new FormData(form).entries());
+    const code = (data.code||'').trim();
+    if(!code) return;
+    handleScannedCode(code);
+  },
+  async settingsShop(form){
+    const data = Object.fromEntries(new FormData(form).entries());
+    state.shop.shopName = data.shopName.trim();
+    state.shop.ownerName = data.ownerName.trim();
+    state.settings.printStyle = data.printStyle;
+    state.settings.currency = data.currency.trim() || 'Rs.';
+    await setJSON('shop:'+state.shop.shopId, state.shop, true);
+    await setJSON('settings:'+state.session.shopId, state.settings, true);
+    showToast('Settings saved'); render();
+  },
+  async changePassword(form){
+    state.authError='';
+    const data = Object.fromEntries(new FormData(form).entries());
+    const ph = await hashPass(data.current);
+    if(ph !== state.shop.passwordHash){ state.authError='Current password is incorrect.'; render(); return; }
+    state.shop.passwordHash = await hashPass(data.next);
+    await setJSON('shop:'+state.shop.shopId, state.shop, true);
+    showToast('Password updated'); form.reset(); render();
+  },
+  async supplier(form){
+    const data = Object.fromEntries(new FormData(form).entries());
+    const d = state.supplierDraft;
+    if(d.id){ const s = state.suppliers.find(x=>x.id===d.id); Object.assign(s, {name:data.name.trim(), phone:data.phone.trim(), note:data.note.trim()}); }
+    else { state.suppliers.push({id:uid('sup'), name:data.name.trim(), phone:data.phone.trim(), note:data.note.trim()}); }
+    await setJSON('suppliers:'+state.session.shopId, state.suppliers, true);
+    state.modal = null; showToast('Supplier saved'); render();
+  }
+};
+
+/* ============================= EVENT DELEGATION ============================= */
+document.addEventListener('click', function(e){
+  const t = e.target.closest('[data-action]');
+  if(!t) return;
+  const fn = actions[t.dataset.action];
+  if(fn) fn(t, e);
+});
+document.addEventListener('submit', function(e){
+  const form = e.target.closest('form[data-form]');
+  if(!form) return;
+  e.preventDefault();
+  const fn = forms[form.dataset.form];
+  if(fn) fn(form);
+});
+
+/* live search filters (direct DOM, preserves focus) */
+function attachLiveSearch(inputId, containerSelector){
+  const input = document.getElementById(inputId);
+  if(!input) return;
+  input.addEventListener('input', ()=>{
+    const q = input.value.trim().toLowerCase();
+    document.querySelectorAll(containerSelector+' [data-row-search]').forEach(row=>{
+      row.style.display = row.dataset.rowSearch.includes(q) ? '' : 'none';
+    });
+  });
+}
+
+function afterRender(hash){
+  attachLiveSearch('productSearch', '#productTable');
+  attachLiveSearch('posSearch', '#posPickGrid');
+  const posSearch = document.getElementById('posSearch');
+  if(posSearch){
+    posSearch.addEventListener('keydown', (e)=>{
+      if(e.key==='Enter'){
+        const p = findByBarcode(posSearch.value.trim());
+        if(p){ addToCart(p.id); posSearch.value=''; }
+      }
+    });
+  }
+  const custPhone = document.getElementById('customerPhoneInput');
+  if(custPhone) custPhone.addEventListener('input', ()=>{ state.customerPhone = custPhone.value; });
+
+  if(state.modal && state.modal.type==='scanner') setTimeout(startScanner, 60);
+  if(state.modal && state.modal.type==='product'){
+    const inp = document.getElementById('productImageInput');
+    if(inp) inp.addEventListener('change', async ()=>{
+      const file = inp.files[0]; if(!file) return;
+      try{ state.productDraft.image = await fileToResizedDataURL(file, 220, 0.7); render(); }
+      catch(e){ showToast('Could not load image','err'); }
+    });
+  }
+  if(state.modal && state.modal.type==='import') attachImportHandler();
+  if((hash||location.hash).startsWith('#/reports')) setTimeout(drawSalesChart, 30);
+}
+
+/* ============================= INIT ============================= */
+async function init(){
+  try{
+    state.lang = await getJSON('lang', false, 'en');
+    state.theme = await getJSON('theme', false, 'light');
+    document.documentElement.setAttribute('data-theme', state.theme);
+    const sess = await getJSON('session', false, null);
+    if(sess && sess.shopId){
+      const shop = await getJSON('shop:'+sess.shopId, true, null);
+      if(shop && shop.verified){ state.session = sess; state.shop = shop; await loadShopData(); }
+      else { await delKey('session', false); }
+    }
+  }catch(e){ console.error(e); }
+  window.addEventListener('hashchange', render);
+  if(!location.hash){ location.hash = state.session ? '#/dashboard' : '#/'; }
+  render();
+}
+init();
+</script>
+</body>
+</html>
